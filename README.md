@@ -2,7 +2,7 @@
 
 A better view of https://simba.sg/walk-in: a map of SIMBA's 341 walk-in locations in Singapore. Not affiliated with SIMBA.
 
-**Source of store information:** https://simba.sg/walk-in (locations, postal codes and services, copied 23 Dec 2026). The list does not update itself.
+**Source of store information:** https://simba.sg/walk-in (locations, postal codes and services, last checked 23 Dec 2026). The list is checked automatically on the 1st of each month.
 
 ## What it does
 
@@ -23,6 +23,14 @@ Postal codes are looked up in the browser. Nothing is sent anywhere unless you t
 ## Run it
 
 Open `index.html` in a browser. It is the whole site: no build step, server or API key.
+
+## Monthly updates
+
+`.github/workflows/update-stores.yml` runs `scripts/update_stores.py` on the 1st of each month. It reads SIMBA's page, updates the stores in `index.html`, notes what was added, removed or changed in `CHANGELOG.md`, and rebuilds the site.
+
+- If the page can't be read, its layout changes, or many stores vanish at once, nothing is updated and the job opens an issue.
+- To run it any time: Actions → Update store list → Run workflow.
+- Opening hours and Google Maps links are not refreshed. A new store gets a Google Maps search link.
 
 ## Other data sources
 

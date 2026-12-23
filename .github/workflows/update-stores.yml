@@ -1,0 +1,51 @@
+name: Update store list
+
+on:
+  schedule:
+    - cron: "17 2 1 * *" # 1st of each month, 10:17 am in Singapore
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Accept an unusually large drop in stores
+        type: boolean
+        default: false
+  push: # also run when the updater itself changes
+    branches: [main]
+    paths: [scripts/update_stores.py, .github/workflows/update-stores.yml]
+
+permissions:
+  contents: write # commit the new list
+  pages: write # rebuild the site
+  issues: write # report a failed run
+
+concurrency: update-stores
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: update
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: python3 scripts/update_stores.py $FORCE
+      - name: Commit and rebuild the site
+        env:
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          git add index.html README.md CHANGELOG.md 2>/dev/null || git add index.html README.md
+          if git diff --cached --quiet; then echo "Already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Monthly store check: $SUMMARY"
+          git push
+          # commits made with the workflow token don't trigger a Pages build
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Report a failure
+        if: failure()
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Store list update failed" \
+            --body "The map still shows the last good list. See the log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
